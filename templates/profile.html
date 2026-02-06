@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的档案 - 口腔智能助手</title>
+    <link href="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.1.3/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            min-height: 100vh;
+        }
+        .profile-card {
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .profile-header {
+            background: linear-gradient(135deg, #1a73e8 0%, #0d47a1 100%);
+            color: white;
+            padding: 2rem;
+            text-align: center;
+        }
+        .avatar {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: 4px solid white;
+            object-fit: cover;
+            margin: 0 auto -60px;
+            background-color: #f8f9fa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            color: #6c757d;
+        }
+        .profile-body {
+            padding: 4rem 2rem 2rem;
+            background: white;
+        }
+        .info-item {
+            padding: 1rem 0;
+            border-bottom: 1px solid #eee;
+        }
+        .info-item:last-child {
+            border-bottom: none;
+        }
+        .badge-custom {
+            background: #e3f2fd;
+            color: #1a73e8;
+            font-weight: normal;
+            padding: 5px 10px;
+            border-radius: 10px;
+        }
+        .nav-pills .nav-link.active {
+            background-color: #1a73e8;
+        }
+        .nav-pills .nav-link {
+            color: #495057;
+        }
+        .dental-record {
+            border-left: 3px solid #1a73e8;
+            padding-left: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .edit-btn {
+            position: absolute;
+            right: 1rem;
+            top: 1rem;
+        }
+        
+        /* 编辑模式样式 */
+        .view-mode {
+            display: block;
+        }
+        .edit-form {
+            display: none;
+        }
+        .edit-mode .view-mode {
+            display: none;
+        }
+        .edit-mode .edit-form {
+            display: block;
+        }
+        .form-actions {
+            margin-top: 1rem;
+            text-align: right;
+        }
+        .dental-record-edit {
+            display: none;
+        }
+        .edit-mode .dental-record-list {
+            display: none;
+        }
+        .edit-mode .dental-record-edit {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-tooth me-2"></i>口腔智能助手
+            </a>
+            <div>
+                <a href="/" class="btn btn-outline-primary btn-sm me-2">
+                    <i class="fas fa-home"></i> 首页
+                </a>
+                <a href="/educate" class="btn btn-outline-secondary btn-sm">
+                    <i class="fas fa-book"></i> 科普中心
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container py-4">
+        <div class="row">
+            <!-- 侧边导航 -->
+            <div class="col-lg-3 mb-4">
+                <div class="card profile-card">
+                    <div class="profile-header">
+                        <div class="avatar" id="userAvatar">
+                            <i class="fas fa-user"></i>
+                        </div>
+                    </div>
+                    <div class="profile-body text-center">
+                        <h4 id="userName">加载中...</h4>
+                        <p class="text-muted mb-3" id="userEmail">加载中...</p>
+                        
+                        <ul class="nav nav-pills flex-column gap-2">
+                            <li class="nav-item">
+                                <a class="nav-link active" href="#" onclick="showSection('basic')">
+                                    <i class="fas fa-user-circle me-2"></i>基本信息
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="#" onclick="showSection('dental')">
+                                    <i class="fas fa-tooth me-2"></i>牙齿档案
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="#" onclick="showSection('records')">
+                                    <i class="fas fa-clipboard-list me-2"></i>就诊记录
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="#" onclick="showSection('settings')">
+                                    <i class="fas fa-cog me-2"></i>账户设置
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 主内容区 -->
+            <div class="col-lg-9">
+                <!-- 基本信息 -->
+                <div class="card mb-4" id="basicSection">
+                    <div class="card-header bg-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-user-circle me-2"></i>基本信息
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <button class="btn btn-outline-primary btn-sm edit-btn" id="toggleEditBtn" onclick="toggleEditMode()">
+                            <i class="fas fa-edit me-1"></i>编辑
+                        </button>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="info-item">
+                                    <h6>姓名</h6>
+                                    <p class="view-mode" id="profileName">加载中...</p>
+                                    <div class="edit-form">
+                                        <input type="text" class="form-control" id="editName" placeholder="请输入姓名">
+                                    </div>
+                                </div>
+                                <div class="info-item">
+                                    <h6>性别</h6>
+                                    <p class="view-mode" id="profileGender">加载中...</p>
+                                    <div class="edit-form">
+                                        <select class="form-select" id="editGender">
+                                            <option value="">请选择性别</option>
+                                            <option value="男">男</option>
+                                            <option value="女">女</option>
+                                            <option value="其他">其他</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="info-item">
+                                    <h6>出生日期</h6>
+                                    <p class="view-mode" id="profileBirth">加载中...</p>
+                                    <div class="edit-form">
+                                        <input type="date" class="form-control" id="editBirth">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="info-item">
+                                    <h6>手机号码</h6>
+                                    <p class="view-mode" id="profilePhone">加载中...</p>
+                                    <div class="edit-form">
+                                        <input type="tel" class="form-control" id="editPhone" placeholder="请输入手机号">
+                                    </div>
+                                </div>
+                                <div class="info-item">
+                                    <h6>电子邮箱</h6>
+                                    <p class="view-mode" id="profileEmail">加载中...</p>
+                                    <div class="edit-form">
+                                        <input type="email" class="form-control" id="editEmail" placeholder="请输入邮箱">
+                                    </div>
+                                </div>
+                                <div class="info-item">
+                                    <h6>注册时间</h6>
+                                    <p id="profileRegDate">加载中...</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 编辑操作按钮 -->
+                        <div class="edit-form form-actions">
+                            <button class="btn btn-primary btn-sm me-2" onclick="saveProfile()">
+                                <i class="fas fa-save me-1"></i>保存
+                            </button>
+                            <button class="btn btn-outline-secondary btn-sm" onclick="cancelEdit()">
+                                <i class="fas fa-times me-1"></i>取消
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 牙齿档案 -->
+                <div class="card mb-4 d-none" id="dentalSection">
+                    <div class="card-header bg-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-tooth me-2"></i>牙齿档案
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle me-2"></i>
+                            以下是根据您的就诊记录生成的牙齿健康档案
+                        </div>
+                        
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h6><i class="fas fa-teeth me-2"></i>牙齿状况概览</h6>
+                            <button class="btn btn-outline-primary btn-sm" id="toggleDentalEditBtn" onclick="toggleDentalEditMode()">
+                                <i class="fas fa-edit me-1"></i>编辑记录
+                            </button>
+                        </div>
+                        
+                        <div class="row mt-3">
+                            <div class="col-md-3 col-6 mb-3">
+                                <div class="card text-center p-3">
+                                    <h2 class="text-primary" id="healthyTeeth">0</h2>
+                                    <p class="small mb-0">健康牙齿</p>
+                                </div>
+                            </div>
+                            <div class="col-md-3 col-6 mb-3">
+                                <div class="card text-center p-3">
+                                    <h2 class="text-warning" id="cavityTeeth">0</h2>
+                                    <p class="small mb-0">龋齿</p>
+                                </div>
+                            </div>
+                            <div class="col-md-3 col-6 mb-3">
+                                <div class="card text-center p-3">
+                                    <h2 class="text-danger" id="missingTeeth">0</h2>
+                                    <p class="small mb-0">缺失牙齿</p>
+                                </div>
+                            </div>
+                            <div class="col-md-3 col-6 mb-3">
+                                <div class="card text-center p-3">
+                                    <h2 class="text-success" id="filledTeeth">0</h2>
+                                    <p class="small mb-0">补牙</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <h6 class="mt-4"><i class="fas fa-clipboard-check me-2"></i>牙齿问题记录</h6>
+                        
+                        <!-- 牙齿问题记录编辑表单 -->
+                        <div class="dental-record-edit mb-4">
+                            <div class="card mb-3">
+                                <div class="card-body">
+                                    <h5 class="card-title">编辑牙齿记录</h5>
+                                    <div class="mb-3">
+                                        <label class="form-label">牙齿位置</label>
+                                        <input type="text" class="form-control" id="editToothPosition" placeholder="例如：左上第一磨牙">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">问题类型</label>
+                                        <select class="form-select" id="editToothProblem">
+                                            <option value="健康">健康</option>
+                                            <option value="龋齿">龋齿</option>
+                                            <option value="缺失">缺失</option>
+                                            <option value="已补">已补</option>
+                                            <option value="其他">其他</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">诊断日期</label>
+                                        <input type="date" class="form-control" id="editToothDate">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">备注</label>
+                                        <textarea class="form-control" id="editToothNote" rows="3" placeholder="请输入备注信息"></textarea>
+                                    </div>
+                                    <div class="d-flex justify-content-end">
+                                        <button class="btn btn-primary btn-sm me-2" onclick="saveDentalRecord()">
+                                            <i class="fas fa-save me-1"></i>保存
+                                        </button>
+                                        <button class="btn btn-outline-secondary btn-sm" onclick="cancelDentalEdit()">
+                                            <i class="fas fa-times me-1"></i>取消
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 牙齿问题记录列表 -->
+                        <div class="dental-record-list" id="dentalRecordsList">
+                            <div class="text-center py-3 text-muted">
+                                <i class="fas fa-teeth-open fa-2x mb-2"></i>
+                                <p>暂无牙齿记录</p>
+                                <button class="btn btn-outline-primary btn-sm" onclick="toggleDentalEditMode()">
+                                    <i class="fas fa-plus me-1"></i>添加第一条记录
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 就诊记录 -->
+                <div class="card mb-4 d-none" id="recordsSection">
+                    <div class="card-header bg-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-clipboard-list me-2"></i>就诊记录
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="text-center py-5 text-muted">
+                            <i class="fas fa-calendar-check fa-3x mb-3"></i>
+                            <h5>暂无就诊记录</h5>
+                            <p>您还没有添加任何就诊记录</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 账户设置 -->
+                <div class="card mb-4 d-none" id="settingsSection">
+                    <div class="card-header bg-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-cog me-2"></i>账户设置
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <form>
+                            <div class="mb-3">
+                                <label for="inputPassword" class="form-label">修改密码</label>
+                                <input type="password" class="form-control" id="inputPassword" placeholder="新密码">
+                            </div>
+                            <div class="mb-3">
+                                <label for="inputPasswordConfirm" class="form-label">确认密码</label>
+                                <input type="password" class="form-control" id="inputPasswordConfirm" placeholder="再次输入新密码">
+                            </div>
+                            <button type="submit" class="btn btn-primary">保存更改</button>
+                        </form>
+                        
+                        <hr>
+                        
+                        <div class="alert alert-warning mt-4">
+                            <h6><i class="fas fa-exclamation-triangle me-2"></i>危险区域</h6>
+                            <p class="small">这些操作可能会影响您的账户使用，请谨慎操作</p>
+                            <button class="btn btn-outline-danger btn-sm" onclick="showDeleteConfirm()">
+                                <i class="fas fa-trash-alt me-1"></i>删除账户
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 删除确认模态框 -->
+    <div class="modal fade" id="deleteModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title">
+                        <i class="fas fa-exclamation-triangle me-2"></i>确认删除账户
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p>您确定要永久删除您的账户吗？此操作将：</p>
+                    <ul>
+                        <li>删除所有个人信息</li>
+                        <li>清除所有就诊记录</li>
+                        <li>无法恢复账户</li>
+                    </ul>
+                    <p class="text-danger">此操作不可撤销！</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-danger" onclick="deleteAccount()">确认删除</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.bootcdn.net/ajax/libs/bootstrap/5.1.3/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 页面加载完成后执行
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log("档案页面加载完成");
+            // 默认显示基本信息
+            showSection('basic');
+            
+            // 从服务器加载用户数据
+            loadUserData();
+        });
+        
+        // 从服务器加载用户数据
+        async function loadUserData() {
+            console.log("正在加载用户数据...");
+            
+            try {
+                const response = await fetch('/api/profile/get');
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP错误: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                console.log("API返回结果:", result);
+                
+                if (result.success && result.data) {
+                    const userData = result.data;
+                    console.log("用户数据:", userData);
+                    
+                    // 更新页面数据
+                    updateProfileDisplay(userData);
+                } else {
+                    console.error("加载用户数据失败:", result.message);
+                    showError('加载用户数据失败: ' + (result.message || '未知错误'));
+                }
+            } catch (error) {
+                console.error('加载用户数据失败:', error);
+                showError('加载用户数据失败，请检查网络连接');
+            }
+        }
+        
+        // 更新页面显示
+        function updateProfileDisplay(userData) {
+            // 侧边栏
+            document.getElementById('userName').textContent = userData.name || userData.username || '未设置';
+            document.getElementById('userEmail').textContent = userData.email || '未设置邮箱';
+            
+            // 基本信息
+            document.getElementById('profileName').textContent = userData.name || userData.username || '未设置';
+            document.getElementById('profileGender').textContent = userData.gender || '未设置';
+            document.getElementById('profileBirth').textContent = userData.birth || '未设置';
+            document.getElementById('profilePhone').textContent = userData.phone || '未设置';
+            document.getElementById('profileEmail').textContent = userData.email || '未设置';
+            
+            // 格式化注册时间
+            if (userData.create_time) {
+                const regDate = new Date(userData.create_time);
+                const formattedDate = regDate.toLocaleDateString('zh-CN', {
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric'
+                });
+                document.getElementById('profileRegDate').textContent = formattedDate;
+            } else {
+                document.getElementById('profileRegDate').textContent = '未知';
+            }
+        }
+        
+        // 显示错误信息
+        function showError(message) {
+            const profileCard = document.querySelector('#basicSection .card-body');
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'alert alert-danger mt-3';
+            errorDiv.innerHTML = `
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                <strong>错误:</strong> ${message}
+                <button class="btn btn-sm btn-outline-danger ms-2" onclick="location.reload()">
+                    <i class="fas fa-redo"></i> 重试
+                </button>
+            `;
+            profileCard.appendChild(errorDiv);
+        }
+        
+        // 显示不同部分
+        function showSection(section) {
+            // 隐藏所有部分
+            document.getElementById('basicSection').classList.add('d-none');
+            document.getElementById('dentalSection').classList.add('d-none');
+            document.getElementById('recordsSection').classList.add('d-none');
+            document.getElementById('settingsSection').classList.add('d-none');
+            
+            // 显示选中的部分
+            document.getElementById(section + 'Section').classList.remove('d-none');
+            
+            // 更新导航激活状态
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.classList.remove('active');
+            });
+            document.querySelector(`a[onclick="showSection('${section}')"]`).classList.add('active');
+        }
+        
+        // 切换编辑模式
+        function toggleEditMode() {
+            const cardBody = document.querySelector('#basicSection .card-body');
+            const isEditing = cardBody.classList.contains('edit-mode');
+            
+            if (isEditing) {
+                // 当前是编辑模式，切换为查看模式
+                cardBody.classList.remove('edit-mode');
+                document.getElementById('toggleEditBtn').innerHTML = 
+                    '<i class="fas fa-edit me-1"></i>编辑';
+            } else {
+                // 当前是查看模式，切换为编辑模式
+                cardBody.classList.add('edit-mode');
+                document.getElementById('toggleEditBtn').innerHTML = 
+                    '<i class="fas fa-eye me-1"></i>查看';
+                
+                // 填充编辑表单的值
+                document.getElementById('editName').value = 
+                    document.getElementById('profileName').textContent;
+                document.getElementById('editGender').value = 
+                    document.getElementById('profileGender').textContent;
+                
+                // 处理出生日期
+                const birthText = document.getElementById('profileBirth').textContent;
+                if (birthText && birthText !== '未设置') {
+                    document.getElementById('editBirth').value = birthText;
+                }
+                
+                document.getElementById('editPhone').value = 
+                    document.getElementById('profilePhone').textContent;
+                document.getElementById('editEmail').value = 
+                    document.getElementById('profileEmail').textContent;
+            }
+        }
+        
+        // 保存个人信息到后端
+        async function saveProfileToBackend() {
+            const name = document.getElementById('editName').value;
+            const gender = document.getElementById('editGender').value;
+            const birth = document.getElementById('editBirth').value;
+            const phone = document.getElementById('editPhone').value;
+            const email = document.getElementById('editEmail').value;
+            
+            console.log("保存的数据:", {name, gender, birth, phone, email});
+            
+            try {
+                const response = await fetch('/api/profile/update', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        name: name,
+                        gender: gender,
+                        birth: birth,  // 注意：发送的是 'birth'，不是 'birth_date'
+                        phone: phone,
+                        email: email
+                    })
+                });
+                
+                const result = await response.json();
+                console.log("保存结果:", result);
+                return result;
+                
+            } catch (error) {
+                console.error('保存失败:', error);
+                return {success: false, message: '网络错误'};
+            }
+        }
+        
+        // 保存个人信息
+        async function saveProfile() {
+            // 获取表单值
+            const name = document.getElementById('editName').value;
+            const gender = document.getElementById('editGender').value;
+            const birth = document.getElementById('editBirth').value;
+            const phone = document.getElementById('editPhone').value;
+            const email = document.getElementById('editEmail').value;
+            
+            // 验证表单
+            if (!name) {
+                alert('姓名不能为空');
+                return;
+            }
+            
+            if (!email) {
+                alert('邮箱不能为空');
+                return;
+            }
+            
+            // 显示保存中的提示
+            const saveBtn = document.querySelector('#basicSection .btn-primary');
+            const originalText = saveBtn.innerHTML;
+            saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>保存中...';
+            saveBtn.disabled = true;
+            
+            try {
+                // 保存到后端
+                const result = await saveProfileToBackend();
+                
+                if (result.success) {
+                    // 重新加载用户数据
+                    await loadUserData();
+                    
+                    // 切换回查看模式
+                    toggleEditMode();
+                    
+                    alert('个人信息已保存');
+                } else {
+                    alert('保存失败: ' + (result.message || '未知错误'));
+                }
+            } catch (error) {
+                console.error('保存失败:', error);
+                alert('保存失败，请检查网络连接');
+            } finally {
+                // 恢复按钮状态
+                saveBtn.innerHTML = originalText;
+                saveBtn.disabled = false;
+            }
+        }
+        
+        // 取消编辑
+        function cancelEdit() {
+            toggleEditMode();
+        }
+        
+        // 切换牙齿记录编辑模式
+        function toggleDentalEditMode() {
+            const dentalSection = document.getElementById('dentalSection');
+            const isEditing = dentalSection.classList.contains('edit-mode');
+            
+            if (isEditing) {
+                // 当前是编辑模式，切换为查看模式
+                dentalSection.classList.remove('edit-mode');
+                document.getElementById('toggleDentalEditBtn').innerHTML = 
+                    '<i class="fas fa-edit me-1"></i>编辑记录';
+            } else {
+                // 当前是查看模式，切换为编辑模式
+                dentalSection.classList.add('edit-mode');
+                document.getElementById('toggleDentalEditBtn').innerHTML = 
+                    '<i class="fas fa-eye me-1"></i>查看记录';
+            }
+        }
+        
+        // 编辑特定牙齿记录
+        function editThisRecord(button) {
+            const record = button.closest('.dental-record');
+            const position = record.querySelector('h6').textContent;
+            const problem = record.querySelector('.badge').textContent;
+            const date = record.querySelector('.text-muted').textContent.split(' ')[0];
+            const note = record.querySelector('p:last-child').textContent;
+            
+            // 填充表单
+            document.getElementById('editToothPosition').value = position;
+            document.getElementById('editToothProblem').value = problem;
+            document.getElementById('editToothDate').value = date;
+            document.getElementById('editToothNote').value = note;
+            
+            // 确保进入编辑模式
+            if (!document.getElementById('dentalSection').classList.contains('edit-mode')) {
+                toggleDentalEditMode();
+            }
+        }
+        
+        // 保存牙齿记录
+        function saveDentalRecord() {
+            const position = document.getElementById('editToothPosition').value;
+            const problem = document.getElementById('editToothProblem').value;
+            const date = document.getElementById('editToothDate').value;
+            const note = document.getElementById('editToothNote').value;
+            
+            // 验证表单
+            if (!position || !problem || !date) {
+                alert('请填写所有必填字段');
+                return;
+            }
+            
+            // 这里应该调用API保存数据
+            console.log('保存牙齿记录:', {position, problem, date, note});
+            
+            // 更新显示
+            const recordsList = document.getElementById('dentalRecordsList');
+            
+            // 如果是第一条记录，清除"暂无记录"提示
+            if (recordsList.querySelector('.text-center.text-muted')) {
+                recordsList.innerHTML = '';
+            }
+            
+            // 添加新记录
+            const newRecord = document.createElement('div');
+            newRecord.className = 'dental-record';
+            newRecord.innerHTML = `
+                <div class="d-flex justify-content-between">
+                    <h6>${position}</h6>
+                    <div>
+                        <span class="badge ${getBadgeClass(problem)}">${problem}</span>
+                        <button class="btn btn-sm btn-outline-secondary ms-2" onclick="editThisRecord(this)">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                    </div>
+                </div>
+                <p class="small text-muted">${date} 诊断</p>
+                <p>${note}</p>
+            `;
+            recordsList.appendChild(newRecord);
+            
+            // 更新牙齿统计数据
+            updateDentalStats();
+            
+            // 切换回查看模式
+            toggleDentalEditMode();
+            
+            // 显示保存成功提示
+            alert('牙齿记录已保存');
+        }
+        
+        // 更新牙齿统计数据
+        function updateDentalStats() {
+            const records = document.querySelectorAll('.dental-record');
+            let healthy = 0, cavity = 0, missing = 0, filled = 0;
+            
+            records.forEach(record => {
+                const problem = record.querySelector('.badge').textContent;
+                switch(problem) {
+                    case '健康': healthy++; break;
+                    case '龋齿': cavity++; break;
+                    case '缺失': missing++; break;
+                    case '已补': filled++; break;
+                }
+            });
+            
+            // 更新显示
+            document.getElementById('healthyTeeth').textContent = healthy;
+            document.getElementById('cavityTeeth').textContent = cavity;
+            document.getElementById('missingTeeth').textContent = missing;
+            document.getElementById('filledTeeth').textContent = filled;
+        }
+        
+        // 取消牙齿记录编辑
+        function cancelDentalEdit() {
+            toggleDentalEditMode();
+        }
+        
+        // 根据问题类型获取徽章类
+        function getBadgeClass(problem) {
+            switch(problem) {
+                case '健康': return 'bg-primary';
+                case '龋齿': return 'bg-warning text-dark';
+                case '缺失': return 'bg-danger';
+                case '已补': return 'bg-success';
+                default: return 'bg-secondary';
+            }
+        }
+        
+        // 显示删除确认
+        function showDeleteConfirm() {
+            const modal = new bootstrap.Modal(document.getElementById('deleteModal'));
+            modal.show();
+        }
+        
+        // 删除账户
+        function deleteAccount() {
+            alert('账户删除功能将在后续版本开放');
+            // 这里应该调用API删除账户
+            const modal = bootstrap.Modal.getInstance(document.getElementById('deleteModal'));
+            modal.hide();
+        }
+    </script>
+</body>
+</html>

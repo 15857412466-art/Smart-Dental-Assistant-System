@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>口腔智能助手 - 您的随身口腔顾问</title>
+    <link href="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.1.3/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #1a73e8;
+            --secondary-color: #34a853;
+            --accent-color: #ea4335;
+        }
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+        }
+        .navbar-brand {
+            font-weight: bold;
+            color: var(--primary-color) !important;
+        }
+        .hero-section {
+            background: linear-gradient(rgba(26, 115, 232, 0.9), rgba(52, 168, 83, 0.8));
+            color: white;
+            border-radius: 20px;
+            padding: 60px 20px;
+            margin: 20px 0;
+        }
+        .feature-card {
+            transition: transform 0.3s, box-shadow 0.3s;
+            border: none;
+            border-radius: 15px;
+            overflow: hidden;
+        }
+        .feature-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        .symptom-search {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        .result-card {
+            animation: fadeIn 0.5s;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+        .modal-content {
+            background-color: white;
+            margin: 5% auto;
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .tooth-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--primary-color);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 10px;
+        }
+        .quick-symptom {
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .quick-symptom:hover {
+            background-color: #f0f7ff;
+            transform: scale(1.05);
+        }
+        .form-section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+        .form-section h6 {
+            color: var(--primary-color);
+            margin-bottom: 10px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #dee2e6;
+        }
+        .alert-message {
+            display: none;
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            max-width: 400px;
+        }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-tooth me-2"></i>口腔智能助手
+            </a>
+            <div class="d-flex">
+                {% if logged_in %}
+                <span class="navbar-text me-3">欢迎，{{ username }}</span>
+                <a href="/profile" class="btn btn-outline-primary btn-sm me-2">
+                    <i class="fas fa-user"></i> 我的档案
+                </a>
+                <a href="/logout" class="btn btn-outline-secondary btn-sm">
+                    <i class="fas fa-sign-out-alt"></i> 退出
+                </a>
+                {% else %}
+                <button onclick="showLogin()" class="btn btn-primary btn-sm me-2">
+                    <i class="fas fa-sign-in-alt"></i> 登录
+                </button>
+                <button onclick="showRegister()" class="btn btn-outline-primary btn-sm">
+                    <i class="fas fa-user-plus"></i> 注册
+                </button>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主内容区 -->
+    <div class="container my-4">
+        <!-- 欢迎区域 -->
+        <div class="hero-section text-center">
+            <h1 class="display-4 fw-bold mb-3">让口腔健康，触手可及</h1>
+            <p class="lead mb-4">专业、准确、易懂的口腔健康管理伙伴</p>
+            
+            <!-- 症状搜索框 -->
+            <div class="symptom-search">
+                <div class="input-group input-group-lg mb-3">
+                    <input type="text" id="symptomInput" class="form-control" 
+                           placeholder="描述您的症状，例如：牙痛、牙龈出血、口臭..."
+                           aria-label="症状描述">
+                    <button class="btn btn-light" type="button" onclick="searchSymptom()">
+                        <i class="fas fa-search"></i> 搜索
+                    </button>
+                </div>
+                
+                <!-- 快速症状按钮 -->
+                <div class="row g-2 mt-3">
+                    <div class="col-6 col-md-3">
+                        <div class="quick-symptom p-3 border rounded text-center" onclick="quickSearch('牙痛')">
+                            <i class="fas fa-tooth text-danger fs-4 mb-2"></i>
+                            <div class="fw-bold">牙痛</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="quick-symptom p-3 border rounded text-center" onclick="quickSearch('牙龈出血')">
+                            <i class="fas fa-tint text-danger fs-4 mb-2"></i>
+                            <div class="fw-bold">牙龈出血</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="quick-symptom p-3 border rounded text-center" onclick="quickSearch('牙齿敏感')">
+                            <i class="fas fa-thermometer-half text-warning fs-4 mb-2"></i>
+                            <div class="fw-bold">牙齿敏感</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="quick-symptom p-3 border rounded text-center" onclick="quickSearch('口臭')">
+                            <i class="fas fa-wind text-secondary fs-4 mb-2"></i>
+                            <div class="fw-bold">口臭</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 搜索结果区域 -->
+        <div id="resultArea" class="mt-4"></div>
+
+        <!-- 功能卡片 -->
+        <div class="row mt-5">
+            <div class="col-md-4 mb-4">
+                <div class="card feature-card h-100">
+                    <div class="card-body text-center">
+                        <div class="tooth-icon mx-auto mb-3">
+                            <i class="fas fa-brain"></i>
+                        </div>
+                        <h5 class="card-title">智能症状分析</h5>
+                        <p class="card-text">描述症状，获取可能原因、应急处理和就医建议</p>
+                        <a href="javascript:void(0)" onclick="document.getElementById('symptomInput').focus()" 
+                           class="btn btn-outline-primary">立即尝试</a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4 mb-4">
+                <div class="card feature-card h-100">
+                    <div class="card-body text-center">
+                        <div class="tooth-icon mx-auto mb-3" style="background: var(--secondary-color);">
+                            <i class="fas fa-calendar-check"></i>
+                        </div>
+                        <h5 class="card-title">个性化护理计划</h5>
+                        <p class="card-text">根据年龄、病史生成专属护理计划和智能提醒</p>
+                        {% if logged_in %}
+                        <a href="/profile" class="btn btn-outline-success">查看我的计划</a>
+                        {% else %}
+                        <button onclick="showRegister()" class="btn btn-outline-success">注册体验</button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4 mb-4">
+                <div class="card feature-card h-100">
+                    <div class="card-body text-center">
+                        <div class="tooth-icon mx-auto mb-3" style="background: var(--accent-color);">
+                            <i class="fas fa-book-medical"></i>
+                        </div>
+                        <h5 class="card-title">专业口腔科普</h5>
+                        <p class="card-text">通俗易懂的口腔健康知识，提升口腔保健意识</p>
+                        <a href="/educate" class="btn btn-outline-danger">学习知识</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 健康自测卡片 -->
+        <div class="card mt-4">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="fas fa-clipboard-check me-2"></i>口腔健康自测</h5>
+            </div>
+            <div class="card-body">
+                <form id="healthTestForm">
+                    <div class="mb-3">
+                        <label class="form-label">1. 您每天刷牙几次？</label>
+                        <select class="form-select" name="brush_freq" required>
+                            <option value="">请选择</option>
+                            <option value="0">0次</option>
+                            <option value="1">1次</option>
+                            <option value="2">2次</option>
+                            <option value="3">3次或以上</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">2. 您使用牙线或牙缝刷的频率？</label>
+                        <select class="form-select" name="floss" required>
+                            <option value="">请选择</option>
+                            <option value="never">从不使用</option>
+                            <option value="rarely">偶尔使用</option>
+                            <option value="sometimes">每周几次</option>
+                            <option value="daily">每天使用</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">3. 您上次洗牙是什么时候？</label>
+                        <select class="form-select" name="cleaning" required>
+                            <option value="">请选择</option>
+                            <option value="never">从未洗过</option>
+                            <option value="over2">2年以上</option>
+                            <option value="1-2">1-2年内</option>
+                            <option value="within1">1年内</option>
+                            <option value="yearly">每年定期</option>
+                        </select>
+                    </div>
+                    
+                    <div class="d-grid">
+                        <button type="button" class="btn btn-success" onclick="submitHealthTest()">
+                            <i class="fas fa-check-circle me-2"></i>提交自测
+                        </button>
+                    </div>
+                </form>
+                
+                <div id="testResult" class="mt-3"></div>
+            </div>
+        </div>
+
+        <!-- 医院推荐 -->
+        <div class="card mt-4">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="fas fa-hospital me-2"></i>推荐口腔医院</h5>
+            </div>
+            <div class="card-body">
+                <div class="row" id="hospitalList">
+                    <!-- 医院信息通过JS加载 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 登录模态框 -->
+    <div id="loginModal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4 class="mb-0">登录账号</h4>
+                <button type="button" class="btn-close" onclick="hideLogin()"></button>
+            </div>
+            
+            <form id="loginForm">
+                <div class="mb-3">
+                    <label class="form-label">用户名</label>
+                    <input type="text" class="form-control" name="username" required placeholder="请输入用户名">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">密码</label>
+                    <input type="password" class="form-control" name="password" required placeholder="请输入密码">
+                </div>
+                <div class="d-grid mb-3">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-sign-in-alt me-1"></i>登录
+                    </button>
+                </div>
+                <div class="text-center">
+                    <a href="javascript:void(0)" onclick="showRegister()" class="text-decoration-none">
+                        没有账号？立即注册
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 注册模态框 -->
+    <div id="registerModal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4 class="mb-0">注册账号</h4>
+                <button type="button" class="btn-close" onclick="hideRegister()"></button>
+            </div>
+            
+            <form id="registerForm">
+                <!-- 基本信息部分 -->
+                <div class="form-section">
+                    <h6><i class="fas fa-user me-1"></i>基本信息</h6>
+                    <div class="mb-3">
+                        <label class="form-label">用户名 *</label>
+                        <input type="text" class="form-control" name="username" required placeholder="用于登录的用户名">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">密码（至少6位） *</label>
+                        <input type="password" class="form-control" name="password" required placeholder="至少6位字符">
+                    </div>
+                </div>
+                
+                <!-- 个人信息部分 -->
+                <div class="form-section">
+                    <h6><i class="fas fa-id-card me-1"></i>个人信息</h6>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">姓名</label>
+                            <input type="text" class="form-control" name="name" placeholder="真实姓名（选填）">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">性别</label>
+                            <select class="form-select" name="gender">
+                                <option value="">请选择性别</option>
+                                <option value="男">男</option>
+                                <option value="女">女</option>
+                                <option value="其他">其他</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">出生日期</label>
+                            <input type="date" class="form-control" name="birth_date" id="birthDateInput">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">年龄</label>
+                            <input type="number" class="form-control" name="age" id="ageInput" min="0" max="120" placeholder="自动计算">
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">手机号码</label>
+                            <input type="tel" class="form-control" name="phone" placeholder="请输入手机号">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">电子邮箱</label>
+                            <input type="email" class="form-control" name="email" placeholder="请输入邮箱">
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 健康信息部分 -->
+                <div class="form-section">
+                    <h6><i class="fas fa-heartbeat me-1"></i>健康信息</h6>
+                    <div class="mb-3">
+                        <label class="form-label">口腔病史（选填）</label>
+                        <input type="text" class="form-control" name="has_history" 
+                               placeholder="如：牙周炎、蛀牙、牙齿矫正等">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">药物过敏史（选填）</label>
+                        <input type="text" class="form-control" name="allergy" 
+                               placeholder="如：青霉素过敏、麻药过敏等">
+                    </div>
+                </div>
+                
+                <div class="d-grid">
+                    <button type="submit" class="btn btn-success">
+                        <i class="fas fa-user-plus me-1"></i>注册账号
+                    </button>
+                </div>
+                
+                <div class="text-center mt-3">
+                    <a href="javascript:void(0)" onclick="showLogin()" class="text-decoration-none">
+                        已有账号？立即登录
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 消息提示 -->
+    <div id="alertMessage" class="alert-message alert alert-dismissible fade show" role="alert">
+        <span id="alertText"></span>
+        <button type="button" class="btn-close" onclick="hideAlert()"></button>
+    </div>
+
+    <!-- 页脚 -->
+    <footer class="bg-dark text-white mt-5 py-4">
+        <div class="container text-center">
+            <p class="mb-2">© 2024 口腔智能助手. 本系统提供的信息仅供参考，不能替代专业医疗建议。</p>
+            <p class="mb-0">如有严重症状，请及时就医。</p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.bootcdn.net/ajax/libs/bootstrap/5.1.3/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 显示消息提示
+        function showAlert(message, type = 'info') {
+            const alertDiv = document.getElementById('alertMessage');
+            const alertText = document.getElementById('alertText');
+            
+            alertDiv.className = `alert-message alert alert-dismissible fade show alert-${type}`;
+            alertText.textContent = message;
+            alertDiv.style.display = 'block';
+            
+            // 5秒后自动隐藏
+            setTimeout(() => {
+                hideAlert();
+            }, 5000);
+        }
+        
+        function hideAlert() {
+            document.getElementById('alertMessage').style.display = 'none';
+        }
+        
+        // 显示/隐藏登录模态框
+        function showLogin() {
+            document.getElementById('loginModal').style.display = 'block';
+            document.getElementById('registerModal').style.display = 'none';
+        }
+        
+        function hideLogin() {
+            document.getElementById('loginModal').style.display = 'none';
+        }
+        
+        function showRegister() {
+            document.getElementById('registerModal').style.display = 'block';
+            document.getElementById('loginModal').style.display = 'none';
+        }
+        
+        function hideRegister() {
+            document.getElementById('registerModal').style.display = 'none';
+        }
+        
+        // 点击模态框外部关闭
+        window.onclick = function(event) {
+            if (event.target.className === 'modal-overlay') {
+                hideLogin();
+                hideRegister();
+            }
+        }
+        
+        // 登录表单提交
+        document.getElementById('loginForm').onsubmit = async function(e) {
+            e.preventDefault();
+            const formData = new FormData(this);
+            const data = Object.fromEntries(formData);
+            
+            const submitBtn = this.querySelector('button[type="submit"]');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>登录中...';
+            submitBtn.disabled = true;
+            
+            try {
+                const response = await fetch('/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: new URLSearchParams(data)
+                });
+                
+                const result = await response.json();
+                if (result.success) {
+                    showAlert('登录成功！', 'success');
+                    setTimeout(() => {
+                        window.location.href = result.redirect || '/';
+                    }, 1000);
+                } else {
+                    showAlert('登录失败: ' + result.message, 'danger');
+                }
+            } catch (error) {
+                console.error('登录请求失败:', error);
+                showAlert('登录请求失败，请检查网络连接', 'danger');
+            } finally {
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+            }
+        };
+        
+        // 注册表单提交
+        document.getElementById('registerForm').onsubmit = async function(e) {
+            e.preventDefault();
+            const formData = new FormData(this);
+            const data = Object.fromEntries(formData);
+            
+            // 验证表单
+            if (!data.username || !data.password) {
+                showAlert('用户名和密码不能为空', 'warning');
+                return;
+            }
+            
+            if (data.password.length < 6) {
+                showAlert('密码至少需要6位', 'warning');
+                return;
+            }
+            
+            // 自动计算年龄（如果填写了出生日期）
+            if (data.birth_date && (!data.age || data.age === '0')) {
+                const age = calculateAge(data.birth_date);
+                if (age > 0) {
+                    data.age = age;
+                    document.getElementById('ageInput').value = age;
+                }
+            }
+            
+            const submitBtn = this.querySelector('button[type="submit"]');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>注册中...';
+            submitBtn.disabled = true;
+            
+            try {
+                const response = await fetch('/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: new URLSearchParams(data)
+                });
+                
+                const result = await response.json();
+                if (result.success) {
+                    showAlert('注册成功！即将跳转...', 'success');
+                    setTimeout(() => {
+                        window.location.href = result.redirect || '/';
+                    }, 1500);
+                } else {
+                    showAlert('注册失败: ' + result.message, 'danger');
+                }
+            } catch (error) {
+                console.error('注册请求失败:', error);
+                showAlert('注册请求失败，请检查网络连接', 'danger');
+            } finally {
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+            }
+        };
+        
+        // 根据出生日期计算年龄
+        function calculateAge(birthDate) {
+            if (!birthDate) return 0;
+            
+            try {
+                const birth = new Date(birthDate);
+                const today = new Date();
+                let age = today.getFullYear() - birth.getFullYear();
+                const monthDiff = today.getMonth() - birth.getMonth();
+                
+                if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+                    age--;
+                }
+                
+                return age > 0 ? age : 0;
+            } catch (error) {
+                console.log('年龄计算失败:', error);
+                return 0;
+            }
+        }
+        
+        // 监听出生日期变化，自动计算年龄
+        document.getElementById('birthDateInput')?.addEventListener('change', function() {
+            const birthDate = this.value;
+            const ageInput = document.getElementById('ageInput');
+            
+            if (birthDate) {
+                const age = calculateAge(birthDate);
+                if (age > 0 && age <= 120) {
+                    ageInput.value = age;
+                }
+            }
+        });
+        
+        // 症状搜索
+        async function searchSymptom() {
+            const symptom = document.getElementById('symptomInput').value.trim();
+            if (!symptom) {
+                showAlert('请输入症状描述', 'warning');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/symptom?q=${encodeURIComponent(symptom)}`);
+                const data = await response.json();
+                
+                displayResults(data);
+            } catch (error) {
+                console.error('搜索失败:', error);
+                showAlert('搜索失败，请稍后重试', 'danger');
+            }
+        }
+        
+        // 快速搜索
+        function quickSearch(symptom) {
+            document.getElementById('symptomInput').value = symptom;
+            searchSymptom();
+        }
+        
+        // 显示搜索结果
+        function displayResults(data) {
+            const resultArea = document.getElementById('resultArea');
+            
+            if (!data.results || data.results.length === 0) {
+                resultArea.innerHTML = `
+                    <div class="alert alert-warning">
+                        <i class="fas fa-info-circle me-2"></i>
+                        未找到相关症状信息。请尝试更具体的关键词，如："牙痛"、"牙龈出血"。
+                    </div>
+                `;
+                return;
+            }
+            
+            let html = `
+                <div class="alert alert-info">
+                    <i class="fas fa-search me-2"></i>
+                    找到 ${data.count} 个相关结果
+                </div>
+            `;
+            
+            data.results.forEach((item, index) => {
+                html += `
+                    <div class="card result-card mb-3">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0">
+                                <i class="fas fa-stethoscope me-2"></i>
+                                ${item.症状}
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <h6><i class="fas fa-list-ul me-2"></i>可能原因：</h6>
+                            <div class="mb-3">
+                                ${item.可能原因.map(cause => `
+                                    <span class="badge bg-${cause.概率 === '高' ? 'danger' : cause.概率 === '中' ? 'warning' : 'secondary'} me-2 mb-2 p-2">
+                                        ${cause.原因} (${cause.概率})
+                                    </span>
+                                `).join('')}
+                            </div>
+                            
+                            <h6><i class="fas fa-first-aid me-2"></i>应急处理：</h6>
+                            <div class="mb-3 p-3 bg-light rounded">
+                                ${item.应急处理.replace(/\n/g, '<br>')}
+                            </div>
+                            
+                            <h6><i class="fas fa-hospital me-2 text-danger"></i>就医指征：</h6>
+                            <div class="mb-3 p-3 bg-danger bg-opacity-10 rounded">
+                                <i class="fas fa-exclamation-triangle text-danger me-2"></i>
+                                ${item.就医指征.replace(/\n/g, '<br>')}
+                            </div>
+                            
+                            ${item.相关科普 ? `
+                                <div class="mt-3 text-center">
+                                    <a href="/educate" class="btn btn-outline-info btn-sm">
+                                        <i class="fas fa-book me-1"></i>了解更多：${item.相关科普}
+                                    </a>
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            });
+            
+            resultArea.innerHTML = html;
+            window.scrollTo({ top: resultArea.offsetTop - 100, behavior: 'smooth' });
+        }
+        
+        // 健康自测提交
+        async function submitHealthTest() {
+            const form = document.getElementById('healthTestForm');
+            if (!form.checkValidity()) {
+                showAlert('请填写完整的自测问卷', 'warning');
+                return;
+            }
+            
+            const formData = new FormData(form);
+            const data = Object.fromEntries(formData);
+            
+            try {
+                const response = await fetch('/api/quick_test', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ answers: data })
+                });
+                
+                const result = await response.json();
+                displayHealthTestResult(result);
+            } catch (error) {
+                console.error('自测提交失败:', error);
+                showAlert('自测提交失败', 'danger');
+            }
+        }
+        
+        // 显示健康自测结果
+        function displayHealthTestResult(result) {
+            const resultDiv = document.getElementById('testResult');
+            
+            let badgeClass = 'bg-success';
+            if (result.level === '一般') badgeClass = 'bg-warning';
+            if (result.level === '需要改善') badgeClass = 'bg-danger';
+            
+            resultDiv.innerHTML = `
+                <div class="card border-${result.level === '良好' ? 'success' : result.level === '一般' ? 'warning' : 'danger'}">
+                    <div class="card-header ${badgeClass} text-white">
+                        <h5 class="mb-0">
+                            <i class="fas fa-chart-bar me-2"></i>
+                            自测结果：${result.level}
+                            <span class="badge bg-white text-dark float-end">得分：${result.score}/6</span>
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <p>${result.result}</p>
+                        ${result.advice && result.advice.length > 0 ? `
+                            <h6><i class="fas fa-lightbulb me-2"></i>改善建议：</h6>
+                            <ul>
+                                ${result.advice.map(item => `<li>${item}</li>`).join('')}
+                            </ul>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+            
+            resultDiv.scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        // 加载医院信息
+        async function loadHospitals() {
+            try {
+                const response = await fetch('/api/hospitals');
+                const hospitals = await response.json();
+                
+                const hospitalList = document.getElementById('hospitalList');
+                let html = '';
+                
+                hospitals.forEach(hospital => {
+                    html += `
+                        <div class="col-md-6 mb-3">
+                            <div class="card h-100">
+                                <div class="card-body">
+                                    <h6 class="card-title text-primary">
+                                        <i class="fas fa-hospital me-2"></i>${hospital.name}
+                                    </h6>
+                                    <p class="card-text small mb-1">
+                                        <i class="fas fa-map-marker-alt me-2"></i>${hospital.address}
+                                    </p>
+                                    <p class="card-text small mb-1">
+                                        <i class="fas fa-phone me-2"></i>${hospital.phone}
+                                    </p>
+                                    <p class="card-text small">
+                                        <i class="fas fa-star me-2"></i>${hospital.specialty}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                hospitalList.innerHTML = html;
+            } catch (error) {
+                console.error('加载医院信息失败:', error);
+            }
+        }
+        
+        // 页面初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 加载医院信息
+            loadHospitals();
+            
+            // 监听搜索框回车键
+            document.getElementById('symptomInput').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    searchSymptom();
+                }
+            });
+            
+            // 如果URL有症状参数，自动搜索
+            const urlParams = new URLSearchParams(window.location.search);
+            const symptom = urlParams.get('symptom');
+            if (symptom) {
+                document.getElementById('symptomInput').value = symptom;
+                searchSymptom();
+            }
+            
+            // 设置出生日期最大值为今天
+            const today = new Date().toISOString().split('T')[0];
+            const birthDateInput = document.getElementById('birthDateInput');
+            if (birthDateInput) {
+                birthDateInput.max = today;
+            }
+        });
+    </script>
+</body>
+</html>
